@@ -10,11 +10,36 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+# http, а не https: сертифікат хоста download.tensorflow.org не збігається з його іменем;
+# саме цю адресу використовує й torchaudio.
 URL = "http://download.tensorflow.org/data/speech_commands_v0.02.tar.gz"
 
 
 def norm(name: str) -> str:
     return name.removeprefix("./")
+
+
+def collect(url: str, classes: list[str], buffer: int):
+    """Читає архів потоком: повертає (зразки по класах, множина файлів тестової вибірки)."""
+    buf = {c: [] for c in classes}
+    test_list = None
+    print("Читаю архів потоком (~2,3 ГБ), це може тривати кілька хвилин...")
+    with urllib.request.urlopen(url) as resp, tarfile.open(fileobj=resp, mode="r|gz") as tf:
+        for m in tf:
+            if not m.isfile():
+                continue
+            name = norm(m.name)
+            if name == "testing_list.txt":
+                test_list = set(tf.extractfile(m).read().decode().split())
+            else:
+                cls = name.split("/")[0]
+                if cls in buf and name.endswith(".wav") and len(buf[cls]) < buffer:
+                    buf[cls].append((name, tf.extractfile(m).read()))
+            if test_list is not None and all(len(v) >= buffer for v in buf.values()):
+                break
+    if test_list is None:
+        raise SystemExit("testing_list.txt не знайдено в архіві")
+    return buf, test_list
 
 
 def main():
@@ -26,25 +51,7 @@ def main():
     ap.add_argument("--url", default=URL)
     a = ap.parse_args()
 
-    buf = {c: [] for c in a.classes}
-    test_list = None
-    print("Читаю архів потоком (~2,3 ГБ), це може тривати кілька хвилин...")
-    with urllib.request.urlopen(a.url) as resp, tarfile.open(fileobj=resp, mode="r|gz") as tf:
-        for m in tf:
-            if not m.isfile():
-                continue
-            name = norm(m.name)
-            if name == "testing_list.txt":
-                test_list = set(tf.extractfile(m).read().decode().split())
-            else:
-                cls = name.split("/")[0]
-                if cls in buf and name.endswith(".wav") and len(buf[cls]) < a.buffer:
-                    buf[cls].append((name, tf.extractfile(m).read()))
-            if test_list is not None and all(len(v) >= a.buffer for v in buf.values()):
-                break
-
-    if test_list is None:
-        raise SystemExit("testing_list.txt не знайдено в архіві")
+    buf, test_list = collect(a.url, a.classes, a.buffer)
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)

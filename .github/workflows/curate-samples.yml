@@ -1,0 +1,55 @@
+# Одноразово: підбирає еталонні зразки під модель із вказаного запуску ml-pipeline
+# (беруться зразки з тестової вибірки, які модель розпізнає найвпевненіше).
+name: curate-samples
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "ID запуску ml-pipeline, з якого взяти модель (число з URL запуску)"
+        required: true
+      min_confidence:
+        description: "Мінімальна впевненість моделі"
+        default: "0.9"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  curate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+          path: artifacts/
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libsndfile1
+          pip install -r requirements-train.txt
+
+      - name: Curate samples
+        env:
+          PYTHONPATH: .
+          MIN_CONF: ${{ inputs.min_confidence }}
+        run: python scripts/curate_samples.py --model-dir artifacts --out samples --min-confidence "$MIN_CONF"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples
+          path: |
+            samples/*.wav
+            samples/expected.json
+          retention-days: 7
+          if-no-files-found: error
