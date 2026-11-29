@@ -27,7 +27,7 @@ env:
   # PR: коротке навчання; main: повне; ручний запуск: значення з UI
   EPOCHS: ${{ inputs.epochs || (github.event_name == 'pull_request' && '2' || '10') }}
   # пороги підберіть за своїми результатами й обґрунтуйте у звіті
-  MIN_ACCURACY: ${{ github.event_name == 'pull_request' && '60' || '80' }}
+  MIN_ACCURACY: ${{ github.event_name == 'pull_request' && '99' || '80' }}
   # скільки еталонних зразків із 4 мають бути розпізнані (у PR модель навчена лише 2 епохи)
   MIN_GOLDEN: ${{ github.event_name == 'pull_request' && '2' || '4' }}
 
