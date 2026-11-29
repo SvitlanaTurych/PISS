@@ -57,3 +57,5 @@ Settings -> Branches -> Add rule для `main` (або Rules -> Rulesets):
 | pull_request | 2 | | | | | ні |
 | push у main | 10 | | | | | так |
 | workflow_dispatch | | | | | | |
+
+Test PR
