@@ -10,7 +10,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
-URL = "https://download.tensorflow.org/data/speech_commands_v0.02.tar.gz"
+URL = "http://download.tensorflow.org/data/speech_commands_v0.02.tar.gz"
 
 
 def norm(name: str) -> str:
