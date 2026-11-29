@@ -1,0 +1,34 @@
+  # Одноразовий workflow: вибирає еталонні зразки з тестової вибірки на сервері GitHub
+# і віддає їх як артефакт "samples" (завантажити, розпакувати в samples/ і закомітити).
+name: pick-samples
+
+on:
+  workflow_dispatch:
+    inputs:
+      offset:
+        description: "Зсув (0 - перші зразки, 1 - наступні, ...)"
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  pick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick samples
+        env:
+          OFFSET: ${{ inputs.offset }}
+        run: python3 scripts/pick_samples.py --offset "$OFFSET" --out samples
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: samples
+          path: |
+            samples/*.wav
+            samples/expected.json
+          retention-days: 7
+          if-no-files-found: error

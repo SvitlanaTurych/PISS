@@ -1,0 +1,14 @@
+.git
+.github/
+.venv
+__pycache__/
+*.pyc
+data/
+SpeechCommands/
+*.ipynb
+.ipynb_checkpoints
+samples/
+scripts/
+metrics/
+README.md
+# artifacts/ тут НЕ ігнорується: runtime-образ бере модель із цього каталогу
